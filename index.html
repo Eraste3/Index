@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.3.0/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg:#0a0a0f; --bg2:#111118; --bg3:#1a1a24;
+      --accent:#7c6cfa; --accent2:#a78bfa;
+      --text:#e8e8f0; --muted:#6b6b80; --border:#2a2a38;
+      --green:#4ade80; --danger:#f87171;
+    }
+    html { scroll-behavior: smooth; }
+    body { background:var(--bg); color:var(--text); font-family:'JetBrains Mono',monospace; font-size:14px; }
+
+    /* ── EDIT MODE TOGGLE ── */
+    #edit-toggle {
+      position: fixed; bottom: 28px; right: 28px; z-index: 999;
+      background: var(--accent); color: #fff; border: none;
+      padding: 12px 22px; border-radius: 30px; font-family: 'JetBrains Mono',monospace;
+      font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 4px 24px rgba(124,108,250,.45); transition: background .2s, transform .15s;
+    }
+    #edit-toggle:hover { background: #6558e0; transform: scale(1.04); }
+    #edit-toggle.active { background: var(--green); color: #0a0a0f; }
+
+    /* ── EDIT HINT ── */
+    .edit-mode [contenteditable]:hover,
+    .edit-mode [contenteditable]:focus {
+      outline: 1.5px dashed var(--accent); border-radius: 4px;
+      background: rgba(124,108,250,.06); cursor: text;
+    }
+    .edit-mode .photo-zone:hover { outline: 2px dashed var(--accent2); }
+    .edit-mode .add-skill-btn,
+    .edit-mode .add-project-btn,
+    .edit-mode .add-exp-btn { display: flex; }
+    .edit-mode .delete-btn { display: flex; }
+
+    .add-skill-btn, .add-project-btn, .add-exp-btn, .delete-btn { display: none; }
+
+    /* ── TOOLBAR BUTTONS ── */
+    .add-skill-btn, .add-project-btn, .add-exp-btn {
+      align-items: center; gap: 8px; background: transparent;
+      border: 1px dashed var(--accent); color: var(--accent);
+      border-radius: 10px; padding: 18px; font-family: 'JetBrains Mono',monospace;
+      font-size: 12px; cursor: pointer; transition: background .2s;
+      justify-content: center;
+    }
+    .add-skill-btn:hover, .add-project-btn:hover, .add-exp-btn:hover { background: rgba(124,108,250,.1); }
+
+    .delete-btn {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(248,113,113,.15); color: var(--danger);
+      border: 1px solid rgba(248,113,113,.3); border-radius: 6px;
+      padding: 5px 9px; font-size: 12px; cursor: pointer; align-items: center; gap: 4px;
+      transition: background .2s;
+    }
+    .delete-btn:hover { background: rgba(248,113,113,.3); }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 60px; border-bottom: 1px solid var(--border);
+      background: rgba(10,10,15,.9); backdrop-filter: blur(14px);
+    }
+    .logo { font-family:'Syne',sans-serif; font-weight:800; font-size:20px; color:var(--accent); }
+    .nav-links { display:flex; gap:32px; list-style:none; }
+    .nav-links a { color:var(--muted); text-decoration:none; font-size:11px; letter-spacing:.1em; transition:color .2s; }
+    .nav-links a:hover { color:var(--text); }
+
+    /* ── HERO ── */
+    .hero { display:flex; align-items:center; gap:60px; padding:80px 60px 70px; max-width:1100px; }
+
+    /* AVATAR */
+    .avatar-wrap { position: relative; flex-shrink: 0; }
+    .avatar {
+      width: 180px; height: 180px; border-radius: 50%;
+      border: 2px solid var(--border); object-fit: cover;
+      background: var(--bg3); display: block;
+    }
+    .avatar-placeholder {
+      width: 180px; height: 180px; border-radius: 50%;
+      border: 2px dashed var(--border); background: var(--bg3);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--muted); gap: 8px; font-size: 11px; flex-shrink: 0;
+    }
+    .avatar-placeholder i { font-size: 32px; }
+    .avatar-overlay {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: rgba(124,108,250,.55); display: none;
+      align-items: center; justify-content: center; cursor: pointer; flex-direction: column; gap: 6px;
+      color: #fff; font-size: 11px;
+    }
+    .avatar-overlay i { font-size: 24px; }
+    .edit-mode .avatar-wrap:hover .avatar-overlay { display: flex; }
+
+    .hero-text { flex: 1; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 20px; padding: 7px 16px;
+      font-size: 11px; color: var(--accent2); margin-bottom: 28px;
+    }
+    .dot { width:7px; height:7px; background:var(--green); border-radius:50%; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+    h1 { font-family:'Syne',sans-serif; font-weight:800; font-size:clamp(34px,5vw,56px); line-height:1.1; letter-spacing:-.025em; margin-bottom:18px; }
+    .highlight { color:var(--accent); }
+    .sub { font-size:13px; color:var(--muted); line-height:1.9; max-width:500px; margin-bottom:36px; }
+    .ctas { display:flex; gap:12px; flex-wrap:wrap; }
+    .btn-primary { background:var(--accent); color:#fff; border:none; padding:12px 28px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px; cursor:pointer; text-decoration:none; display:inline-block; transition:opacity .2s; }
+    .btn-primary:hover { opacity:.82; }
+    .btn-ghost { background:transparent; color:var(--text); border:1px solid var(--border); padding:12px 28px; border-radius:6px; font-family:'JetBrains Mono',monospace; font-size:12px; cursor:pointer; text-decoration:none; display:inline-block; transition:border-color .2s; }
+    .btn-ghost:hover { border-color:var(--accent); }
+
+    /* ── SECTIONS ── */
+    .divider { height:1px; background:var(--border); margin:0 60px; }
+    section { padding:64px 60px; }
+    .sec-label { font-size:11px; color:var(--accent); letter-spacing:.15em; text-transform:uppercase; margin-bottom:14px; }
+    .sec-title { font-family:'Syne',sans-serif; font-weight:700; font-size:28px; letter-spacing:-.01em; margin-bottom:40px; }
+
+    /* ── SKILLS ── */
+    .skills-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px; }
+    .skill { position:relative; background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:22px 18px; transition:border-color .2s,background .2s; }
+    .skill:hover { border-color:var(--accent); background:var(--bg3); }
+    .skill-icon { font-size:24px; margin-bottom:12px; }
+    .skill-name { font-size:12px; color:var(--text); margin-bottom:10px; }
+    .skill-bar { height:2px; background:var(--bg3); border-radius:2px; overflow:hidden; }
+    .skill-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:2px; transition:width .4s; }
+    .skill-pct { font-size:10px; color:var(--muted); margin-top:6px; }
+    .skill-range { width:100%; margin-top:8px; accent-color:var(--accent); display:none; }
+    .edit-mode .skill-range { display:block; }
+    .edit-mode .skill-pct { display:none; }
+
+    /* ── PROJECTS ── */
+    .projects-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:22px; }
+    .card { position:relative; background:var(--bg2); border:1px solid var(--border); border-radius:12px; overflow:hidden; transition:border-color .2s,transform .25s; }
+    .card:hover { border-color:var(--accent); transform:translateY(-4px); }
+
+    /* project image */
+    .card-img-wrap { position:relative; height:160px; background:var(--bg3); overflow:hidden; }
+    .card-img-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+    .card-img-placeholder { width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); gap:8px; font-size:11px; }
+    .card-img-placeholder i { font-size:28px; }
+    .card-img-overlay {
+      position:absolute; inset:0; background:rgba(124,108,250,.5);
+      display:none; align-items:center; justify-content:center;
+      flex-direction:column; gap:6px; color:#fff; font-size:11px; cursor:pointer;
+    }
+    .card-img-overlay i { font-size:22px; }
+    .edit-mode .card-img-wrap:hover .card-img-overlay { display:flex; }
+
+    .card-body { padding:24px; }
+    .card-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+    .card-type { font-size:10px; color:var(--accent); letter-spacing:.1em; text-transform:uppercase; background:rgba(124,108,250,.12); padding:4px 10px; border-radius:4px; }
+    .card h3 { font-family:'Syne',sans-serif; font-size:17px; font-weight:700; margin-bottom:8px; line-height:1.3; }
+    .card p { font-size:12px; color:var(--muted); line-height:1.9; margin-bottom:18px; }
+    .tags { display:flex; flex-wrap:wrap; gap:8px; }
+    .tag { font-size:10px; color:var(--muted); background:var(--bg3); border:1px solid var(--border); padding:4px 10px; border-radius:4px; }
+
+    /* ── EXPERIENCE ── */
+    .exp-list { display:flex; flex-direction:column; }
+    .exp { position:relative; display:flex; gap:32px; padding:28px 0; border-bottom:1px solid var(--border); }
+    .exp:last-of-type { border-bottom:none; }
+    .exp-year { min-width:130px; font-size:12px; color:var(--accent); padding-top:3px; flex-shrink:0; }
+    .exp-body h3 { font-family:'Syne',sans-serif; font-size:17px; font-weight:700; margin-bottom:4px; }
+    .company { font-size:12px; color:var(--accent2); margin-bottom:8px; }
+    .exp-body p { font-size:12px; color:var(--muted); line-height:1.9; }
+
+    /* ── CONTACT ── */
+    .contact-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+    .contact-item { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:22px; display:flex; align-items:center; gap:16px; transition:border-color .2s; }
+    .contact-item:hover { border-color:var(--accent); }
+    .c-icon { width:40px; height:40px; background:rgba(124,108,250,.15); border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--accent); font-size:18px; flex-shrink:0; }
+    .c-label { font-size:10px; color:var(--muted); margin-bottom:4px; }
+    .c-val { font-size:13px; color:var(--text); }
+
+    footer { text-align:center; padding:36px 60px; border-top:1px solid var(--border); font-size:11px; color:var(--muted); }
+
+    /* ── SAVE TOAST ── */
+    #toast {
+      position:fixed; bottom:90px; right:28px; z-index:999;
+      background:var(--bg3); border:1px solid var(--border);
+      color:var(--green); padding:10px 20px; border-radius:8px;
+      font-size:12px; opacity:0; transition:opacity .3s; pointer-events:none;
+    }
+    #toast.show { opacity:1; }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:700px){
+      nav { padding:16px 20px; }
+      .nav-links { gap:18px; }
+      .hero { flex-direction:column; padding:48px 20px; gap:32px; }
+      section { padding:48px 20px; }
+      .divider { margin:0 20px; }
+      .exp { flex-direction:column; gap:8px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- EDIT TOGGLE -->
+<button id="edit-toggle" onclick="toggleEdit()">
+  <i class="ti ti-pencil" id="edit-icon"></i>
+  <span id="edit-label">Mode édition</span>
+</button>
+
+<div id="toast"><i class="ti ti-check"></i> Modifications sauvegardées</div>
+
+<!-- NAV -->
+<nav>
+  <span class="logo" contenteditable="false" id="nav-logo">dev.portfolio</span>
+  <ul class="nav-links">
+    <li><a href="#competences">Compétences</a></li>
+    <li><a href="#projets">Projets</a></li>
+    <li><a href="#experience">Expérience</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <!-- AVATAR -->
+  <div class="avatar-wrap" onclick="triggerPhotoUpload('avatar-input')">
+    <img class="avatar" id="avatar-img" src="" alt="Photo de profil" style="display:none" />
+    <div class="avatar-placeholder" id="avatar-placeholder">
+      <i class="ti ti-user-circle" aria-hidden="true"></i>
+      <span>Photo</span>
+    </div>
+    <div class="avatar-overlay">
+      <i class="ti ti-camera" aria-hidden="true"></i>
+      Changer
+    </div>
+    <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="loadPhoto(this,'avatar-img','avatar-placeholder')" />
+  </div>
+
+  <div class="hero-text">
+    <div class="badge">
+      <span class="dot"></span>
+      <span contenteditable="false" id="badge-text">Disponible pour de nouveaux projets</span>
+    </div>
+    <h1 id="hero-title" contenteditable="false">
+      Ingénieur<br>
+      <span class="highlight">Full-Stack</span> &amp;<br>
+      Architecte logiciel
+    </h1>
+    <p class="sub" contenteditable="false" id="hero-sub">
+      Je conçois et développe des applications performantes, scalables et élégantes — du backend robuste aux interfaces soignées.
+    </p>
+    <div class="ctas">
+      <a href="#projets" class="btn-primary">Voir mes projets</a>
+      <a href="#contact" class="btn-ghost">Me contacter</a>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- COMPÉTENCES -->
+<section id="competences">
+  <div class="sec-label">// stack technique</div>
+  <div class="sec-title" contenteditable="false">Compétences</div>
+  <div class="skills-grid" id="skills-grid">
+
+    <div class="skill">
+      <button class="delete-btn" onclick="deleteParent(this,'.skill')"><i class="ti ti-x"></i></button>
+      <div class="skill-icon"><i class="ti ti-brand-typescript" aria-hidden="true"></i></div>
+      <div class="skill-name" contenteditable="false">TypeScript</div>
+      <div class="skill-bar"><div class="skill-fill" id="sf1" style="width:92%"></div></div>
+      <div class="skill-pct">92%</div>
+      <input type="range" class="skill-range" min="0" max="100" value="92" oninput="updateSkill(this,'sf1')">
+    </div>
+
+    <div class="skill">
+      <button class="delete-btn" onclick="deleteParent(this,'.skill')"><i class="ti ti-x"></i></button>
+      <div class="skill-icon"><i class="ti ti-brand-react" aria-hidden="true"></i></div>
+      <div class="skill-name" contenteditable="false">React / Next.js</div>
+      <div class="skill-bar"><div class="skill-fill" id="sf2" style="width:88%"></div></div>
+      <div class="skill-pct">88%</div>
+      <input type="range" class="skill-range" min="0" max="100" value="88" oninput="updateSkill(this,'sf2')">
+    </div>
+
+    <div class="skill">
+      <button class="delete-btn" onclick="deleteParent(this,'.skill')"><i class="ti ti-x"></i></button>
+      <div class="skill-icon"><i class="ti ti-brand-nodejs" aria-hidden="true"></i></div>
+      <div class="skill-name" contenteditable="false">Node.js</div>
+      <div class="skill-bar"><div class="skill-fill" id="sf3" style="width:85%"></div></div>
+      <div class="skill-pct">85%</div>
+      <input type="range" class="skill-range" min="0" max="100" value="85" oninput="updateSkill(this,'sf3')">
+    </div>
+
+    <div class="skill">
+      <button class="delete-btn" onclick="deleteParent(this,'.skill')"><i class="ti ti-x"></i></button>
+      <div class="skill-icon"><i class="ti ti-database" aria-hidden="true"></i></div>
+      <div class="skill-name" contenteditable="false">PostgreSQL</div>
+      <div class="skill-bar"><div class="skill-fill" id="sf4" style="width:80%"></div></div>
+      <div class="skill-pct">80%</div>
+      <input type="range" class="skill-range" min="0" max="100" value="80" oninput="updateSkill(this,'sf4')">
+    </div>
+
+    <div class="skill">
+      <button class="delete-btn" onclick="deleteParent(this,'.skill')"><i class="ti ti-x"></i></button>
+      <div class="skill-icon"><i class="ti ti-brand-docker" aria-hidden="true"></i></div>
+      <div class="skill-name" contenteditable="false">Docker / K8s</div>
+      <div class="skill-bar"><div class="skill-fill" id="sf5" style="width:75%"></div></div>
+      <div class="skill-pct">75%</div>
+      <input type="range" class="skill-range" min="0" max="100" value="75" oninput="updateSkill(this,'sf5')">
+    </div>
+
+    <div class="skill">
+      <button class="delete-btn" onclick="deleteParent(this,'.skill')"><i class="ti ti-x"></i></button>
+      <div class="skill-icon"><i class="ti ti-cloud" aria-hidden="true"></i></div>
+      <div class="skill-name" contenteditable="false">AWS / GCP</div>
+      <div class="skill-bar"><div class="skill-fill" id="sf6" style="width:78%"></div></div>
+      <div class="skill-pct">78%</div>
+      <input type="range" class="skill-range" min="0" max="100" value="78" oninput="updateSkill(this,'sf6')">
+    </div>
+
+    <button class="add-skill-btn" onclick="addSkill()">
+      <i class="ti ti-plus"></i> Ajouter
+    </button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PROJETS -->
+<section id="projets">
+  <div class="sec-label">// réalisations</div>
+  <div class="sec-title" contenteditable="false">Projets récents</div>
+  <div class="projects-grid" id="projects-grid">
+
+    <div class="card">
+      <button class="delete-btn" onclick="deleteParent(this,'.card')"><i class="ti ti-x"></i></button>
+      <div class="card-img-wrap photo-zone" onclick="triggerCardPhoto(this)">
+        <div class="card-img-placeholder"><i class="ti ti-photo" aria-hidden="true"></i><span>Cliquez pour ajouter une image</span></div>
+        <div class="card-img-overlay"><i class="ti ti-camera"></i>Changer</div>
+        <input type="file" accept="image/*" style="display:none" onchange="loadCardPhoto(this)">
+      </div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-type" contenteditable="false">SaaS</span>
+        </div>
+        <h3 contenteditable="false">Plateforme d'analytique temps réel</h3>
+        <p contenteditable="false">Dashboard de visualisation de données avec WebSockets, traitement de flux et alertes configurables.</p>
+        <div class="tags">
+          <span class="tag" contenteditable="false">React</span>
+          <span class="tag" contenteditable="false">WebSocket</span>
+          <span class="tag" contenteditable="false">Redis</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="delete-btn" onclick="deleteParent(this,'.card')"><i class="ti ti-x"></i></button>
+      <div class="card-img-wrap photo-zone" onclick="triggerCardPhoto(this)">
+        <div class="card-img-placeholder"><i class="ti ti-photo" aria-hidden="true"></i><span>Cliquez pour ajouter une image</span></div>
+        <div class="card-img-overlay"><i class="ti ti-camera"></i>Changer</div>
+        <input type="file" accept="image/*" style="display:none" onchange="loadCardPhoto(this)">
+      </div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-type" contenteditable="false">API</span>
+        </div>
+        <h3 contenteditable="false">Microservices e-commerce</h3>
+        <p contenteditable="false">Architecture distribuée avec gestion des paiements, inventaire et notifications asynchrones.</p>
+        <div class="tags">
+          <span class="tag" contenteditable="false">Node.js</span>
+          <span class="tag" contenteditable="false">Kafka</span>
+          <span class="tag" contenteditable="false">PostgreSQL</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="delete-btn" onclick="deleteParent(this,'.card')"><i class="ti ti-x"></i></button>
+      <div class="card-img-wrap photo-zone" onclick="triggerCardPhoto(this)">
+        <div class="card-img-placeholder"><i class="ti ti-photo" aria-hidden="true"></i><span>Cliquez pour ajouter une image</span></div>
+        <div class="card-img-overlay"><i class="ti ti-camera"></i>Changer</div>
+        <input type="file" accept="image/*" style="display:none" onchange="loadCardPhoto(this)">
+      </div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-type" contenteditable="false">Open Source</span>
+        </div>
+        <h3 contenteditable="false">CLI de déploiement automatisé</h3>
+        <p contenteditable="false">Outil en ligne de commande pour automatiser les pipelines CI/CD avec gestion multi-environnements.</p>
+        <div class="tags">
+          <span class="tag" contenteditable="false">Go</span>
+          <span class="tag" contenteditable="false">Terraform</span>
+          <span class="tag" contenteditable="false">GitHub Actions</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="add-project-btn" onclick="addProject()">
+      <i class="ti ti-plus"></i> Ajouter un projet
+    </button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- EXPÉRIENCE -->
+<section id="experience">
+  <div class="sec-label">// parcours</div>
+  <div class="sec-title" contenteditable="false">Expérience</div>
+  <div class="exp-list" id="exp-list">
+
+    <div class="exp">
+      <button class="delete-btn" onclick="deleteParent(this,'.exp')"><i class="ti ti-x"></i></button>
+      <div class="exp-year" contenteditable="false">2023 — présent</div>
+      <div class="exp-body">
+        <h3 contenteditable="false">Ingénieur Senior Full-Stack</h3>
+        <div class="company" contenteditable="false">Startup Tech · Paris</div>
+        <p contenteditable="false">Conception de l'architecture backend, migration vers microservices, réduction de la latence de 40%.</p>
+      </div>
+    </div>
+
+    <div class="exp">
+      <button class="delete-btn" onclick="deleteParent(this,'.exp')"><i class="ti ti-x"></i></button>
+      <div class="exp-year" contenteditable="false">2021 — 2023</div>
+      <div class="exp-body">
+        <h3 contenteditable="false">Développeur Full-Stack</h3>
+        <div class="company" contenteditable="false">Agence digitale · Lyon</div>
+        <p contenteditable="false">Développement d'applications web pour des clients grands comptes, lead technique sur 3 projets majeurs.</p>
+      </div>
+    </div>
+
+    <div class="exp">
+      <button class="delete-btn" onclick="deleteParent(this,'.exp')"><i class="ti ti-x"></i></button>
+      <div class="exp-year" contenteditable="false">2019 — 2021</div>
+      <div class="exp-body">
+        <h3 contenteditable="false">Développeur Frontend</h3>
+        <div class="company" contenteditable="false">ESN · Bordeaux</div>
+        <p contenteditable="false">Intégration et développement React, mise en place de tests unitaires et de Storybook.</p>
+      </div>
+    </div>
+
+    <button class="add-exp-btn" onclick="addExp()">
+      <i class="ti ti-plus"></i> Ajouter une expérience
+    </button>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="sec-label">// me contacter</div>
+  <div class="sec-title" contenteditable="false">Contact</div>
+  <div class="contact-grid">
+    <div class="contact-item">
+      <div class="c-icon"><i class="ti ti-mail" aria-hidden="true"></i></div>
+      <div><div class="c-label">Email</div><div class="c-val" contenteditable="false">hello@monportfolio.dev</div></div>
+    </div>
+    <div class="contact-item">
+      <div class="c-icon"><i class="ti ti-brand-github" aria-hidden="true"></i></div>
+      <div><div class="c-label">GitHub</div><div class="c-val" contenteditable="false">github.com/monpseudo</div></div>
+    </div>
+    <div class="contact-item">
+      <div class="c-icon"><i class="ti ti-brand-linkedin" aria-hidden="true"></i></div>
+      <div><div class="c-label">LinkedIn</div><div class="c-val" contenteditable="false">linkedin.com/in/monprofil</div></div>
+    </div>
+    <div class="contact-item">
+      <div class="c-icon"><i class="ti ti-map-pin" aria-hidden="true"></i></div>
+      <div><div class="c-label">Localisation</div><div class="c-val" contenteditable="false">Disponible en remote</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span contenteditable="false">Conçu avec précision · 2026</span>
+</footer>
+
+<script>
+  let editMode = false;
+  let sfCounter = 10;
+
+  function toggleEdit() {
+    editMode = !editMode;
+    document.body.classList.toggle('edit-mode', editMode);
+    const btn = document.getElementById('edit-toggle');
+    const icon = document.getElementById('edit-icon');
+    const label = document.getElementById('edit-label');
+
+    if (editMode) {
+      btn.classList.add('active');
+      icon.className = 'ti ti-device-floppy';
+      label.textContent = 'Sauvegarder';
+      document.querySelectorAll('[contenteditable]').forEach(el => el.setAttribute('contenteditable','true'));
+    } else {
+      btn.classList.remove('active');
+      icon.className = 'ti ti-pencil';
+      label.textContent = 'Mode édition';
+      document.querySelectorAll('[contenteditable]').forEach(el => el.setAttribute('contenteditable','false'));
+      showToast();
+      saveToLocalStorage();
+    }
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ── SKILL RANGE ──
+  function updateSkill(input, fillId) {
+    const val = input.value;
+    document.getElementById(fillId).style.width = val + '%';
+    const pct = input.previousElementSibling;
+    if (pct && pct.classList.contains('skill-pct')) pct.textContent = val + '%';
+  }
+
+  // ── ADD SKILL ──
+  function addSkill() {
+    const id = 'sf' + (++sfCounter);
+    const div = document.createElement('div');
+    div.className = 'skill';
+    div.innerHTML = `
+      <button class="delete-btn" onclick="deleteParent(this,'.skill')"><i class="ti ti-x"></i></button>
+      <div class="skill-icon"><i class="ti ti-code" aria-hidden="true"></i></div>
+      <div class="skill-name" contenteditable="true">Nouvelle compétence</div>
+      <div class="skill-bar"><div class="skill-fill" id="${id}" style="width:70%"></div></div>
+      <div class="skill-pct">70%</div>
+      <input type="range" class="skill-range" min="0" max="100" value="70" oninput="updateSkill(this,'${id}')">
+    `;
+    document.getElementById('skills-grid').insertBefore(div, document.querySelector('.add-skill-btn'));
+  }
+
+  // ── ADD PROJECT ──
+  function addProject() {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <button class="delete-btn" onclick="deleteParent(this,'.card')"><i class="ti ti-x"></i></button>
+      <div class="card-img-wrap photo-zone" onclick="triggerCardPhoto(this)">
+        <div class="card-img-placeholder"><i class="ti ti-photo" aria-hidden="true"></i><span>Cliquez pour ajouter une image</span></div>
+        <div class="card-img-overlay"><i class="ti ti-camera"></i>Changer</div>
+        <input type="file" accept="image/*" style="display:none" onchange="loadCardPhoto(this)">
+      </div>
+      <div class="card-body">
+        <div class="card-header">
+          <span class="card-type" contenteditable="true">Type</span>
+        </div>
+        <h3 contenteditable="true">Titre du projet</h3>
+        <p contenteditable="true">Description du projet...</p>
+        <div class="tags">
+          <span class="tag" contenteditable="true">Tag</span>
+        </div>
+      </div>
+    `;
+    document.getElementById('projects-grid').insertBefore(card, document.querySelector('.add-project-btn'));
+  }
+
+  // ── ADD EXPERIENCE ──
+  function addExp() {
+    const div = document.createElement('div');
+    div.className = 'exp';
+    div.innerHTML = `
+      <button class="delete-btn" onclick="deleteParent(this,'.exp')"><i class="ti ti-x"></i></button>
+      <div class="exp-year" contenteditable="true">20XX — 20XX</div>
+      <div class="exp-body">
+        <h3 contenteditable="true">Titre du poste</h3>
+        <div class="company" contenteditable="true">Entreprise · Ville</div>
+        <p contenteditable="true">Description de vos missions et réalisations...</p>
+      </div>
+    `;
+    document.getElementById('exp-list').insertBefore(div, document.querySelector('.add-exp-btn'));
+  }
+
+  // ── DELETE ──
+  function deleteParent(btn, selector) {
+    const el = btn.closest(selector);
+    if (el) el.remove();
+  }
+
+  // ── PHOTO — AVATAR ──
+  function triggerPhotoUpload(inputId) {
+    if (!editMode) return;
+    document.getElementById(inputId).click();
+  }
+
+  function loadPhoto(input, imgId, placeholderId) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.getElementById(imgId);
+      img.src = e.target.result;
+      img.style.display = 'block';
+      const ph = document.getElementById(placeholderId);
+      if (ph) ph.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── PHOTO — PROJECT CARD ──
+  function triggerCardPhoto(wrap) {
+    if (!editMode) return;
+    wrap.querySelector('input[type=file]').click();
+  }
+
+  function loadCardPhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const wrap = input.closest('.card-img-wrap');
+    const reader = new FileReader();
+    reader.onload = e => {
+      const existing = wrap.querySelector('img');
+      if (existing) { existing.src = e.target.result; return; }
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0;';
+      wrap.querySelector('.card-img-placeholder').style.display = 'none';
+      wrap.insertBefore(img, wrap.querySelector('.card-img-overlay'));
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── PERSISTENCE (localStorage) ──
+  function saveToLocalStorage() {
+    try {
+      localStorage.setItem('portfolio_html', document.documentElement.innerHTML);
+    } catch(e) {}
+  }
+
+  function restoreFromLocalStorage() {
+    try {
+      const saved = localStorage.getItem('portfolio_html');
+      if (saved) {
+        document.open(); document.write(saved); document.close();
+      }
+    } catch(e) {}
+  }
+
+  // Restore on load
+  // restoreFromLocalStorage(); // décommentez pour activer la restauration automatique
+</script>
+</body>
+</html>
